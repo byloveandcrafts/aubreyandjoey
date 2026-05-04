@@ -1545,6 +1545,7 @@
     <div class="modal-success" id="rsvp-success">
       ✦ Thank you! We can't wait to celebrate with you. ✦
     </div>
+    <div class="modal-error" id="rsvp-error" style="display:none;color:#a0522d;font-size:0.9rem;text-align:center;margin-top:12px;">Something went wrong. Please try again or contact us directly.</div>
   </div>
 </div>
 
@@ -1752,15 +1753,50 @@
   });
 
   // ── RSVP MODAL ──
+  // 🔧 PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL HERE:
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygAvl9YVOIaQRC2stqh3tqBS12l4IpMJ-HDCBFvY6bK4NKrJw4Rdow26fVPskJkrUyWg/exec';
+
   function openRSVP() { document.getElementById('rsvp-modal').style.display = 'flex'; }
-  function closeRSVP() { document.getElementById('rsvp-modal').style.display = 'none'; }
-  function submitRSVP() {
-    const name = document.getElementById('rsvp-name').value.trim();
-    const attend = document.getElementById('rsvp-attend').value;
-    if (!name || !attend) { alert('Please fill in your name and attendance.'); return; }
-    document.getElementById('rsvp-success').style.display = 'block';
-    setTimeout(closeRSVP, 2800);
+  function closeRSVP() {
+    document.getElementById('rsvp-modal').style.display = 'none';
+    document.getElementById('rsvp-success').style.display = 'none';
+    document.getElementById('rsvp-error').style.display = 'none';
+    document.getElementById('rsvp-name').value = '';
+    document.getElementById('rsvp-attend').value = '';
+    document.getElementById('rsvp-guests').value = '';
+    document.getElementById('rsvp-msg').value = '';
   }
+
+  async function submitRSVP() {
+    const name    = document.getElementById('rsvp-name').value.trim();
+    const attend  = document.getElementById('rsvp-attend').value;
+    const guests  = document.getElementById('rsvp-guests').value || '1';
+    const message = document.getElementById('rsvp-msg').value.trim();
+
+    if (!name || !attend) { alert('Please fill in your name and attendance.'); return; }
+
+    const btn = document.querySelector('.modal-btn');
+    btn.textContent = 'Sending…';
+    btn.disabled = true;
+
+    const params = new URLSearchParams({
+      name, attend, guests, message,
+      timestamp: new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })
+    });
+
+    try {
+      await fetch(APPS_SCRIPT_URL + '?' + params.toString(), { method: 'GET', mode: 'no-cors' });
+      document.getElementById('rsvp-success').style.display = 'block';
+      document.getElementById('rsvp-error').style.display = 'none';
+      setTimeout(closeRSVP, 3000);
+    } catch (err) {
+      document.getElementById('rsvp-error').style.display = 'block';
+    } finally {
+      btn.textContent = 'Send with Love';
+      btn.disabled = false;
+    }
+  }
+
   document.getElementById('rsvp-modal').addEventListener('click', function(e){
     if (e.target === this) closeRSVP();
   });
